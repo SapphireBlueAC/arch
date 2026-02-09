@@ -4,10 +4,10 @@ set -e
 
 # --- VARIABLES ---
 DISK="/dev/nvme0n1"
-HOSTNAME="sapphireblue"
-USERNAME="sapphireblue" # Setup user same as hostname per your previous script
-USERPASS="1234"         # Change this!
-ROOTPASS="1234"         # Change this!
+HOSTNAME="kabira"
+USERNAME="kartik" # Setup user same as hostname per your previous script
+USERPASS="Kar98"         # Change this!
+ROOTPASS="Kar98"         # Change this!
 
 # --- PARTITIONS (Based on your GParted Screenshot) ---
 # NEW Arch Partition (Likely p1 since you deleted the start of the drive)
