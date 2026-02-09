@@ -5,18 +5,18 @@ set -e
 # --- VARIABLES ---
 DISK="/dev/nvme0n1"
 HOSTNAME="kabira"
-USERNAME="kartik" # Setup user same as hostname per your previous script
-USERPASS="Kar98"         # Change this!
-ROOTPASS="Kar98"         # Change this!
+USERNAME="kartik"
+USERPASS="Kar98"
+ROOTPASS="Kar98"
 
-# --- PARTITIONS (Based on your GParted Screenshot) ---
-# NEW Arch Partition (Likely p1 since you deleted the start of the drive)
-# CHECK THIS with 'lsblk' before running!
+# --- PARTITIONS ---
+# ⚠️ CHECK THIS WITH 'lsblk' FIRST!
+# Assuming p1 because you deleted the start of the drive.
 ROOT="${DISK}p1"  
 
-# EXISTING Kali Partitions (DO NOT CHANGE THESE)
-EFI="${DISK}p5"   # Existing EFI (Do not format!)
-SWAP="${DISK}p7"  # Existing Swap (Do not format!)
+# EXISTING Kali Partitions (DO NOT CHANGE)
+EFI="${DISK}p5"   # Kali's EFI
+SWAP="${DISK}p7"  # Kali's Swap
 
 echo "==> SAFETY CHECK: Installing Arch to $ROOT using EFI at $EFI"
 echo "==> WARNING: This will FORMAT $ROOT but preserve $EFI (Kali Boot)"
@@ -24,27 +24,18 @@ echo "Press Ctrl+C to cancel within 5 seconds..."
 sleep 5
 
 echo "==> Formatting Arch Root only..."
-# ONLY format the new Arch partition. 
-# NEVER format the EFI (p5) or you lose Kali's bootloader.
 mkfs.ext4 $ROOT
 
 echo "==> Mounting filesystems..."
-# 1. Mount Arch Root
 mount $ROOT /mnt
-
-# 2. Mount EFI Partition
-# We use /boot because it's standard and easier for os-prober in some setups,
-# but /boot/efi is also fine. Let's stick to /boot/efi to match your Grub command.
 mkdir -p /mnt/boot/efi
 mount $EFI /mnt/boot/efi
-
-# 3. Enable Swap (Do not mkswap, just enable existing Kali swap)
 swapon $SWAP
 
 echo "==> Installing base system..."
-# Added 'os-prober' to find Kali
-# Added 'intel-ucode' since you have an 11th Gen Intel CPU (Dell G15)
-pacstrap /mnt base linux linux-firmware intel-ucode grub efibootmgr networkmanager base-devel nano os-prober
+# CHANGED: 'amd-ucode' for Ryzen 5500U
+# ADDED: 'mesa' for AMD Graphics support
+pacstrap /mnt base linux linux-firmware amd-ucode mesa grub efibootmgr networkmanager base-devel nano os-prober
 
 echo "==> Generating fstab..."
 genfstab -U /mnt >> /mnt/etc/fstab
@@ -68,20 +59,18 @@ echo root:$ROOTPASS | chpasswd
 # Create user
 useradd -m -G wheel -s /bin/bash $USERNAME
 echo $USERNAME:$USERPASS | chpasswd
-# Allow wheel group sudo access (uncommenting the line)
+# Allow wheel group sudo access
 sed -i 's/^# %wheel ALL=(ALL:ALL) ALL/%wheel ALL=(ALL:ALL) ALL/' /etc/sudoers
 
 # --- GRUB BOOTLOADER ---
 # 1. Enable OS Prober so it sees KALI LINUX
-# We append this setting to the config file
 echo "GRUB_DISABLE_OS_PROBER=false" >> /etc/default/grub
 
 # 2. Install GRUB
-# We use --bootloader-id=Arch so it doesn't conflict with "kali" folder in EFI
+# Using ID 'Arch' to keep it separate from Kali
 grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Arch
 
 # 3. Generate Config
-# This should output "Found Kali GNU/Linux..."
 grub-mkconfig -o /boot/grub/grub.cfg
 
 # Enable Networking
